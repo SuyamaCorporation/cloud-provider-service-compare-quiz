@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>クラウドサービス 対応表 クイズ（AWS/GCP/Azure）</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-br from-sky-50 to-indigo-50 min-h-screen p-4">
+<div class="max-w-2xl mx-auto">
+  <h1 class="text-3xl font-bold text-center text-sky-800 mb-1">☁️ クラウドサービス クイズ</h1>
+  <p class="text-center text-gray-500 mb-4 text-sm">AWS / GCP / Azure の対応サービス名を答えよう</p>
+
+  <!-- Tabs -->
+  <div class="flex gap-2 mb-4 border-b border-gray-200" role="tablist">
+    <button onclick="showTab('quiz')" id="tab-quiz" class="px-4 py-2 border-b-2 border-sky-600 text-sky-700 font-medium text-sm" role="tab" aria-selected="true">🎮 クイズ</button>
+    <button onclick="showTab('table')" id="tab-table" class="px-4 py-2 text-gray-500 hover:text-gray-700 text-sm" role="tab" aria-selected="false">📊 対応表</button>
+    <button onclick="showTab('stats')" id="tab-stats" class="px-4 py-2 text-gray-500 hover:text-gray-700 text-sm" role="tab" aria-selected="false">📈 成績</button>
+  </div>
+
+  <!-- Quiz Panel -->
+  <div id="panel-quiz">
+    <!-- Settings -->
+    <div class="flex flex-wrap gap-2 mb-4">
+      <div>
+        <label class="text-xs text-gray-500 mr-1">問題数</label>
+        <select id="quiz-count" class="border border-gray-300 rounded-lg px-2 py-1 text-sm bg-white" aria-label="問題数">
+          <option value="10" selected>10問</option>
+          <option value="20">20問</option>
+          <option value="0">全問</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-xs text-gray-500 mr-1">出題方向</label>
+        <select id="quiz-dir" class="border border-gray-300 rounded-lg px-2 py-1 text-sm bg-white" aria-label="出題方向">
+          <option value="aws-gcp">AWS → GCP名</option>
+          <option value="aws-azure">AWS → Azure名</option>
+          <option value="gcp-aws">GCP → AWS名</option>
+          <option value="mixed" selected>ミックス</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-xs text-gray-500 mr-1">分野</label>
+        <select id="quiz-cat" class="border border-gray-300 rounded-lg px-2 py-1 text-sm bg-white" aria-label="分野">
+          <option value="all" selected>すべて</option>
+          <option value="compute">コンピュート</option>
+          <option value="storage">ストレージ</option>
+          <option value="database">データベース</option>
+          <option value="network">ネットワーク</option>
+          <option value="ai">AI/ML</option>
+          <option value="serverless">サーバーレス</option>
+          <option value="container">コンテナ</option>
+        </select>
+      </div>
+      <button onclick="startQuiz()" class="px-4 py-1 bg-sky-600 text-white rounded-lg text-sm font-medium hover:bg-sky-700 transition">開始</button>
+    </div>
+
+    <!-- Question Card -->
+    <div id="question-card" class="bg-white rounded-2xl p-6 shadow-md mb-4">
+      <div class="flex justify-between text-sm text-gray-400 mb-3">
+        <span id="q-num">問 0 / 0</span>
+        <span id="q-cat" class="bg-sky-100 text-sky-700 px-2 py-0.5 rounded-full text-xs"></span>
+      </div>
+      <div id="q-prompt" class="text-center text-gray-500 py-8">上の設定でクイズを開始してください</div>
+      <div id="q-question" class="hidden">
+        <div id="q-from-label" class="text-sm text-gray-500 mb-1"></div>
+        <div id="q-from-name" class="text-2xl font-bold text-gray-800 mb-4"></div>
+        <div id="q-to-label" class="text-sm text-gray-500 mb-2"></div>
+        <div id="choices" class="grid grid-cols-1 gap-2" role="group" aria-label="選択肢"></div>
+      </div>
+    </div>
+
+    <!-- Result -->
+    <div id="result-panel" class="hidden bg-white rounded-xl p-4 shadow-sm mb-4 text-center">
+      <div id="result-icon" class="text-4xl mb-2"></div>
+      <div id="result-main" class="text-lg font-bold mb-1"></div>
+      <div id="result-desc" class="text-sm text-gray-500 mb-3"></div>
+      <button onclick="nextQuestion()" class="px-6 py-2 bg-sky-600 text-white rounded-lg font-medium hover:bg-sky-700 transition">次へ →</button>
+    </div>
+
+    <!-- Score Bar -->
+    <div class="bg-white rounded-xl p-3 shadow-sm flex justify-around text-center">
+      <div><div id="s-correct" class="text-2xl font-bold text-green-600">0</div><div class="text-xs text-gray-500">正解</div></div>
+      <div><div id="s-total" class="text-2xl font-bold text-gray-600">0</div><div class="text-xs text-gray-500">問</div></div>
+      <div><div id="s-rate" class="text-2xl font-bold text-sky-600">-</div><div class="text-xs text-gray-500">正答率</div></div>
+      <div><div id="s-hi" class="text-2xl font-bold text-purple-600">-</div><div class="text-xs text-gray-500">ハイスコア</div></div>
+    </div>
+  </div>
+
+  <!-- Table Panel -->
+  <div id="panel-table" class="hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full bg-white rounded-xl shadow-sm overflow-hidden text-sm" role="table" aria-label="クラウドサービス対応表">
+        <thead class="bg-gray-50">
+          <tr>
+            <th class="px-3 py-2 text-left text-gray-500 font-medium">分野</th>
+            <th class="px-3 py-2 text-left text-orange-600 font-medium">AWS</th>
+            <th class="px-3 py-2 text-left text-blue-600 font-medium">GCP</th>
+            <th class="px-3 py-2 text-left text-sky-700 font-medium">Azure</th>
+          </tr>
+        </thead>
+        <tbody id="table-body" class="divide-y divide-gray-100"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Stats Panel -->
+  <div id="panel-stats" class="hidden">
+    <div class="bg-white rounded-xl p-4 shadow-sm mb-4">
+      <h3 class="font-semibold text-gray-700 mb-3">分野別 正答率</h3>
+      <div id="cat-stats" class="space-y-2"></div>
+    </div>
+    <button onclick="resetStats()" class="w-full text-sm text-gray-400 hover:text-red-500 transition py-2">統計リセット</button>
+  </div>
+</div>
+
+<script>
+const SERVICES = [
+  {cat:'compute',aws:'EC2',gcp:'Compute Engine',azure:'Azure Virtual Machines',desc:'仮想マシンサービス'},
+  {cat:'compute',aws:'Auto Scaling',gcp:'Managed Instance Groups',azure:'Azure VMSS',desc:'自動スケーリング'},
+  {cat:'compute',aws:'Elastic Beanstalk',gcp:'App Engine',azure:'Azure App Service',desc:'PaaSアプリ実行環境'},
+  {cat:'compute',aws:'AWS Batch',gcp:'Cloud Batch',azure:'Azure Batch',desc:'バッチ処理サービス'},
+  {cat:'storage',aws:'S3',gcp:'Cloud Storage',azure:'Azure Blob Storage',desc:'オブジェクトストレージ'},
+  {cat:'storage',aws:'EBS',gcp:'Persistent Disk',azure:'Azure Managed Disks',desc:'ブロックストレージ'},
+  {cat:'storage',aws:'EFS',gcp:'Filestore',azure:'Azure Files',desc:'ファイルストレージ'},
+  {cat:'storage',aws:'Glacier',gcp:'Cloud Storage Archive',azure:'Azure Archive Storage',desc:'低コストアーカイブ'},
+  {cat:'database',aws:'RDS',gcp:'Cloud SQL',azure:'Azure SQL Database',desc:'マネージドRDB'},
+  {cat:'database',aws:'DynamoDB',gcp:'Firestore / Bigtable',azure:'Azure Cosmos DB',desc:'NoSQLデータベース'},
+  {cat:'database',aws:'ElastiCache',gcp:'Cloud Memorystore',azure:'Azure Cache for Redis',desc:'インメモリキャッシュ'},
+  {cat:'database',aws:'Redshift',gcp:'BigQuery',azure:'Azure Synapse Analytics',desc:'データウェアハウス'},
+  {cat:'database',aws:'Aurora',gcp:'AlloyDB',azure:'Azure Database for PostgreSQL',desc:'高性能マネージドDB'},
+  {cat:'network',aws:'VPC',gcp:'Virtual Private Cloud',azure:'Azure Virtual Network',desc:'仮想ネットワーク'},
+  {cat:'network',aws:'Route 53',gcp:'Cloud DNS',azure:'Azure DNS',desc:'DNSサービス'},
+  {cat:'network',aws:'CloudFront',gcp:'Cloud CDN',azure:'Azure CDN',desc:'CDNサービス'},
+  {cat:'network',aws:'API Gateway',gcp:'Cloud Endpoints / Apigee',azure:'Azure API Management',desc:'API管理'},
+  {cat:'network',aws:'AWS Direct Connect',gcp:'Cloud Interconnect',azure:'Azure ExpressRoute',desc:'専用線接続'},
+  {cat:'ai',aws:'SageMaker',gcp:'Vertex AI',azure:'Azure Machine Learning',desc:'ML開発プラットフォーム'},
+  {cat:'ai',aws:'Rekognition',gcp:'Vision AI',azure:'Azure Computer Vision',desc:'画像認識AI'},
+  {cat:'ai',aws:'Polly',gcp:'Text-to-Speech',azure:'Azure Speech',desc:'音声合成'},
+  {cat:'ai',aws:'Lex',gcp:'Dialogflow',azure:'Azure Bot Service',desc:'チャットボット'},
+  {cat:'ai',aws:'Translate',gcp:'Cloud Translation',azure:'Azure Translator',desc:'機械翻訳'},
+  {cat:'serverless',aws:'Lambda',gcp:'Cloud Functions',azure:'Azure Functions',desc:'サーバーレス関数'},
+  {cat:'serverless',aws:'Step Functions',gcp:'Cloud Workflows',azure:'Azure Logic Apps',desc:'ワークフロー管理'},
+  {cat:'serverless',aws:'EventBridge',gcp:'Eventarc',azure:'Azure Event Grid',desc:'イベントルーティング'},
+  {cat:'serverless',aws:'SQS',gcp:'Cloud Pub/Sub',azure:'Azure Service Bus',desc:'メッセージキュー'},
+  {cat:'container',aws:'ECS',gcp:'Cloud Run',azure:'Azure Container Instances',desc:'コンテナ実行'},
+  {cat:'container',aws:'EKS',gcp:'GKE (Google Kubernetes Engine)',azure:'AKS (Azure Kubernetes Service)',desc:'マネージドKubernetes'},
+  {cat:'container',aws:'ECR',gcp:'Artifact Registry',azure:'Azure Container Registry',desc:'コンテナレジストリ'},
+  {cat:'compute',aws:'AWS Lightsail',gcp:'Cloud Run / App Engine',azure:'Azure App Service (Basic)',desc:'シンプルなホスティング'},
+  {cat:'storage',aws:'AWS Storage Gateway',gcp:'Transfer Appliance',azure:'Azure StorSimple',desc:'ハイブリッドストレージ'},
+  {cat:'ai',aws:'Comprehend',gcp:'Natural Language AI',azure:'Azure Language Service',desc:'自然言語処理'},
+  {cat:'network',aws:'AWS WAF',gcp:'Cloud Armor',azure:'Azure WAF',desc:'Webアプリケーションファイアウォール'},
+  {cat:'database',aws:'Neptune',gcp:'Neo4j (Market) / Spanner',azure:'Azure Cosmos DB (Gremlin)',desc:'グラフDB'},
+  {cat:'serverless',aws:'SNS',gcp:'Cloud Pub/Sub',azure:'Azure Event Hubs',desc:'通知・メッセージング'},
+  {cat:'container',aws:'Fargate',gcp:'Cloud Run',azure:'Azure Container Apps',desc:'サーバーレスコンテナ'},
+  {cat:'compute',aws:'AWS Lambda@Edge',gcp:'Cloud CDN + Cloud Functions',azure:'Azure Front Door',desc:'エッジコンピューティング'},
+  {cat:'storage',aws:'AWS DataSync',gcp:'Storage Transfer Service',azure:'Azure Data Box',desc:'データ転送サービス'},
+  {cat:'ai',aws:'Bedrock',gcp:'Vertex AI (Gen AI)',azure:'Azure OpenAI Service',desc:'生成AIプラットフォーム'},
+];
+
+const CAT_NAMES = {compute:'コンピュート',storage:'ストレージ',database:'データベース',network:'ネットワーク',ai:'AI/ML',serverless:'サーバーレス',container:'コンテナ'};
+let deck = [];
+let qIndex = 0;
+let qCorrect = 0;
+let qTotal = 0;
+let answered = false;
+let stats = {};
+let direction = 'mixed';
+
+function showTab(name) {
+  ['quiz','table','stats'].forEach(t => {
+    document.getElementById('panel-'+t).classList.add('hidden');
+    const tab = document.getElementById('tab-'+t);
+    tab.classList.remove('border-b-2','border-sky-600','text-sky-700');
+    tab.classList.add('text-gray-500');
+    tab.setAttribute('aria-selected','false');
+  });
+  document.getElementById('panel-'+name).classList.remove('hidden');
+  document.getElementById('tab-'+name).classList.add('border-b-2','border-sky-600','text-sky-700');
+  document.getElementById('tab-'+name).classList.remove('text-gray-500');
+  document.getElementById('tab-'+name).setAttribute('aria-selected','true');
+  if (name === 'table') renderTable();
+  if (name === 'stats') renderStats();
+}
+
+function startQuiz() {
+  const count = parseInt(document.getElementById('quiz-count').value)||10;
+  const cat = document.getElementById('quiz-cat').value;
+  direction = document.getElementById('quiz-dir').value;
+  let pool = cat === 'all' ? [...SERVICES] : SERVICES.filter(s=>s.cat===cat);
+  pool = pool.sort(()=>Math.random()-0.5);
+  deck = count === 0 ? pool : pool.slice(0,count);
+  qIndex = 0; qCorrect = 0; qTotal = 0; answered = false;
+  document.getElementById('result-panel').classList.add('hidden');
+  renderQuestion();
+}
+
+function getDir(s) {
+  if (direction === 'mixed') {
+    const r = Math.random();
+    if (r < 0.33) return 'aws-gcp';
+    if (r < 0.66) return 'aws-azure';
+    return 'gcp-aws';
+  }
+  return direction;
+}
+
+function renderQuestion() {
+  if (deck.length === 0) { document.getElementById('q-prompt').textContent = 'クイズを開始してください'; return; }
+  const s = deck[qIndex];
+  const dir = getDir(s);
+  s._dir = dir;
+
+  let fromLabel, fromName, toLabel, correctAnswer;
+  if (dir === 'aws-gcp') { fromLabel='AWSサービス名'; fromName=s.aws; toLabel='GCPの対応サービス名は？'; correctAnswer=s.gcp; }
+  else if (dir === 'aws-azure') { fromLabel='AWSサービス名'; fromName=s.aws; toLabel='Azureの対応サービス名は？'; correctAnswer=s.azure; }
+  else { fromLabel='GCPサービス名'; fromName=s.gcp; toLabel='AWSの対応サービス名は？'; correctAnswer=s.aws; }
+
+  document.getElementById('q-prompt').classList.add('hidden');
+  document.getElementById('q-question').classList.remove('hidden');
+  document.getElementById('q-num').textContent = `問 ${qIndex+1} / ${deck.length}`;
+  document.getElementById('q-cat').textContent = CAT_NAMES[s.cat];
+  document.getElementById('q-from-label').textContent = fromLabel;
+  document.getElementById('q-from-name').textContent = fromName;
+  document.getElementById('q-to-label').textContent = toLabel;
+
+  // Build distractors
+  const pool = SERVICES.filter(x => {
+    if (dir === 'aws-gcp') return x.gcp !== correctAnswer;
+    if (dir === 'aws-azure') return x.azure !== correctAnswer;
+    return x.aws !== correctAnswer;
+  }).sort(()=>Math.random()-0.5).slice(0,3);
+  const distractors = pool.map(x => dir==='aws-gcp'?x.gcp:dir==='aws-azure'?x.azure:x.aws);
+  const choices = [...distractors, correctAnswer].sort(()=>Math.random()-0.5);
+
+  const div = document.getElementById('choices');
+  div.innerHTML = '';
+  choices.forEach(c => {
+    const btn = document.createElement('button');
+    btn.className = 'w-full py-3 px-4 bg-gray-50 border-2 border-gray-200 rounded-xl text-sm text-left hover:border-sky-400 hover:bg-sky-50 transition';
+    btn.textContent = c;
+    btn.setAttribute('aria-label', c);
+    btn.onclick = () => checkAnswer(c, correctAnswer, s, btn);
+    div.appendChild(btn);
+  });
+  answered = false;
+  document.getElementById('result-panel').classList.add('hidden');
+}
+
+function checkAnswer(selected, correct, s, btn) {
+  if (answered) return;
+  answered = true;
+  qTotal++;
+  const isCorrect = selected === correct;
+  if (isCorrect) {
+    qCorrect++;
+    btn.classList.add('bg-green-100','border-green-500','text-green-800');
+  } else {
+    btn.classList.add('bg-red-100','border-red-500','text-red-800');
+    document.querySelectorAll('#choices button').forEach(b => {
+      if (b.textContent === correct) b.classList.add('bg-green-100','border-green-500');
+    });
+  }
+
+  if (!stats[s.cat]) stats[s.cat] = {correct:0,total:0};
+  stats[s.cat].total++;
+  if (isCorrect) stats[s.cat].correct++;
+  localStorage.setItem('cloud_quiz_stats', JSON.stringify(stats));
+
+  document.getElementById('result-panel').classList.remove('hidden');
+  document.getElementById('result-icon').textContent = isCorrect ? '✅' : '❌';
+  document.getElementById('result-main').textContent = isCorrect ? '正解！' : `不正解。正解: ${correct}`;
+  document.getElementById('result-desc').textContent = s.desc;
+
+  const rate = Math.round(qCorrect/qTotal*100);
+  document.getElementById('s-correct').textContent = qCorrect;
+  document.getElementById('s-total').textContent = qTotal;
+  document.getElementById('s-rate').textContent = qTotal>0 ? rate+'%' : '-';
+
+  const hi = JSON.parse(localStorage.getItem('cloud_quiz_hi') || '0');
+  if (rate > hi && qTotal >= 5) { localStorage.setItem('cloud_quiz_hi', rate); document.getElementById('s-hi').textContent = rate+'%'; }
+  else document.getElementById('s-hi').textContent = hi ? hi+'%' : '-';
+}
+
+function nextQuestion() {
+  qIndex++;
+  if (qIndex >= deck.length) {
+    const rate = Math.round(qCorrect/qTotal*100);
+    alert(`🎉 クイズ終了！\n${qTotal}問中 ${qCorrect}問正解（${rate}%）`);
+    startQuiz();
+    return;
+  }
+  renderQuestion();
+}
+
+function renderTable() {
+  const body = document.getElementById('table-body');
+  body.innerHTML = '';
+  Object.entries(CAT_NAMES).forEach(([cat, catName]) => {
+    const items = SERVICES.filter(s=>s.cat===cat);
+    items.forEach((s, i) => {
+      body.innerHTML += `<tr class="hover:bg-gray-50">
+        ${i===0 ? `<td class="px-3 py-2 font-medium text-gray-600 text-xs" rowspan="${items.length}">${catName}</td>` : ''}
+        <td class="px-3 py-2 text-orange-700 font-medium">${s.aws}</td>
+        <td class="px-3 py-2 text-blue-700">${s.gcp}</td>
+        <td class="px-3 py-2 text-sky-700">${s.azure}</td>
+      </tr>`;
+    });
+  });
+}
+
+function renderStats() {
+  const div = document.getElementById('cat-stats');
+  div.innerHTML = '';
+  Object.entries(CAT_NAMES).forEach(([cat, name]) => {
+    const s = stats[cat] || {correct:0,total:0};
+    const rate = s.total>0 ? Math.round(s.correct/s.total*100) : null;
+    div.innerHTML += `<div>
+      <div class="flex justify-between text-sm mb-1"><span>${name}</span><span class="text-gray-500">${s.total>0?`${rate}% (${s.correct}/${s.total})`:'未挑戦'}</span></div>
+      <div class="w-full bg-gray-100 rounded-full h-2"><div class="h-2 rounded-full ${rate>=70?'bg-green-500':rate>=40?'bg-yellow-500':rate!==null?'bg-red-500':'bg-gray-200'}" style="width:${rate??0}%"></div></div>
+    </div>`;
+  });
+}
+
+function resetStats() {
+  if (!confirm('統計をリセットしますか？')) return;
+  stats = {};
+  localStorage.removeItem('cloud_quiz_stats');
+  localStorage.removeItem('cloud_quiz_hi');
+  renderStats();
+}
+
+const s = localStorage.getItem('cloud_quiz_stats');
+if (s) stats = JSON.parse(s);
+const hi = localStorage.getItem('cloud_quiz_hi');
+if (hi) document.getElementById('s-hi').textContent = hi+'%';
+</script>
+</body>
+</html>
